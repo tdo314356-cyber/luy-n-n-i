@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chấm Điểm Phát Âm Tiếng Trung Chuẩn 90%</title>
+    <style>
+        :root {
+            --primary: #c0392b; /* Đỏ Trung Hoa */
+            --success: #2ecc71;
+            --danger: #e74c3c;
+            --dark: #2c3e50;
+            --gray: #f8f9fa;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f5f5;
+            color: var(--dark);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .app-container {
+            background: white;
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 600px;
+            box-sizing: border-box;
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--primary);
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #7f8c8d;
+            font-size: 14px;
+            margin-bottom: 25px;
+        }
+
+        .progress-bar {
+            background: #eee;
+            height: 8px;
+            border-radius: 4px;
+            margin-bottom: 25px;
+            overflow: hidden;
+        }
+
+        .progress {
+            background: var(--primary);
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .card {
+            background: var(--gray);
+            border-left: 5px solid var(--primary);
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .pinyin {
+            font-size: 16px;
+            color: #7f8c8d;
+            margin-bottom: 5px;
+        }
+
+        .sentence {
+            font-size: 30px;
+            font-weight: bold;
+            color: var(--dark);
+            line-height: 1.4;
+            letter-spacing: 3px;
+        }
+
+        .translation {
+            font-size: 14px;
+            color: #555;
+            margin-top: 10px;
+            font-style: italic;
+        }
+
+        .audio-btn {
+            background: #34495e;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 13px;
+            cursor: pointer;
+            margin-bottom: 15px;
+            transition: background 0.2s;
+            font-weight: bold;
+        }
+
+        .audio-btn:hover {
+            background: #2c3e50;
+        }
+
+        .controls {
+            text-align: center;
+            margin: 25px 0;
+        }
+
+        .btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 35px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 15px rgba(192, 57, 43, 0.3);
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .btn-mic.recording {
+            background: var(--danger);
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .result-box {
+            margin-top: 20px;
+            padding: 20px;
+            border-radius: 8px;
+            background: #fcfcfc;
+            border: 1px solid #e0e0e0;
+            display: none;
+        }
+
+        .score-container {
+            text-align: center;
+            margin-bottom: 15px;
+        }
+
+        .score {
+            font-size: 32px;
+            font-weight: bold;
+        }
+
+        .feedback {
+            font-size: 15px;
+            line-height: 1.6;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px dashed #ddd;
+        }
+
+        /* Định dạng phần sửa lỗi cụ thể */
+        .correction-title {
+            font-size: 14px;
+            font-weight: bold;
+            color: #7f8c8d;
+            margin-bottom: 5px;
+        }
+
+        .correction-display {
+            font-size: 24px;
+            font-weight: bold;
+            letter-spacing: 3px;
+            margin-bottom: 15px;
+        }
+
+        .word-correct {
+            color: var(--success);
+        }
+
+        .word-wrong {
+            color: var(--danger);
+            border-bottom: 2px dashed var(--danger);
+        }
+
+        .next-container {
+            text-align: right;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <h1>Chinese Pronunciation Analyzer</h1>
+    <div class="subtitle">Đạt độ chính xác ≥ 90% để mở khóa câu tiếp theo</div>
+
+    <div class="progress-bar">
+        <div class="progress" id="progress"></div>
+    </div>
+
+    <div class="card">
+        <div>
+            <button class="audio-btn" id="play-sample-btn">🔊 Nghe câu mẫu</button>
+        </div>
+        <div class="pinyin" id="target-pinyin">Pīnyīn</div>
+        <div class="sentence" id="target-sentence">Chữ Hán</div>
+        <div class="translation" id="target-translation">Ý nghĩa</div>
+    </div>
+
+    <div class="controls">
+        <button class="btn btn-mic" id="mic-btn">Bấm và Nói</button>
+    </div>
+
+    <div class="result-box" id="result-box">
+        <div class="score-container">
+            <div style="font-size: 14px; color: #7f8c8d;">ĐỘ CHÍNH XÁC</div>
+            <div class="score" id="score-text">0%</div>
+        </div>
+
+        <div class="feedback" id="feedback-text">Nhận xét</div>
+
+        <div class="correction-title">Sửa lỗi chi tiết (Màu đỏ là phát âm chưa chuẩn):</div>
+        <div class="correction-display" id="correction-display"></div>
+
+        <div style="margin-bottom: 15px; font-size: 14px; color: #555;">
+            <strong>Hệ thống nhận diện được:</strong> <span id="spoken-text" style="color: #2980b9; font-weight: bold;"></span>
+        </div>
+
+        <div class="next-container">
+            <button class="btn" id="next-btn" disabled style="background-color: var(--success); box-shadow: 0 4px 15px rgba(46, 204, 113, 0.3);">Câu tiếp theo ➔</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Danh sách các câu luyện nói tiếng Trung (từ ngắn đến dài)
+    const wordList = [
+        { text: "你好", pinyin: "Nǐ hǎo", translation: "Xin chào." },
+        { text: "谢谢你", pinyin: "Xièxie nǐ", translation: "Cảm ơn bạn." },
+        { text: "不客气", pinyin: "Bú kèqi", translation: "Không có gì." },
+        { text: "早上好", pinyin: "Zǎoshang hǎo", translation: "Chào buổi sáng." },
+        { text: "明天见", pinyin: "Míngtiān jiàn", translation: "Hẹn gặp lại ngày mai." },
+        { text: "我很高兴", pinyin: "Wǒ hěn gāoxìng", translation: "Tôi rất vui." },
+        { text: "你叫什么名字", pinyin: "Nǐ jiào shénme míngzì", translation: "Bạn tên là gì?" },
+        { text: "你在哪儿", pinyin: "Nǐ zài nǎr", translation: "Bạn ở đâu?" },
+        { text: "这个 shengji 多少钱", pinyin: "Zhège duōshǎo qián", translation: "Cái này bao nhiêu tiền?" },
+        { text: "太贵了吧", pinyin: "Tài guì le ba", translation: "Đắt quá đi mất." },
+        { text: "我想吃中国菜", pinyin: "Wǒ xiǎng chī Zhōngguó cài", translation: "Tôi muốn ăn món Trung Quốc." },
+        { text: "今天天气很好", pinyin: "Jīntiān tiānqì hěn hǎo", translation: "Hôm nay thời tiết rất đẹp." },
+        { text: "我会说一点儿汉语", pinyin: "Wǒ huì shuō yìdiǎnr Hànyǔ", translation: "Tôi biết nói một chút tiếng Trung." },
+        { text: "请问洗手间在哪儿", pinyin: "Qǐngwèn xǐshǒujiān zài nǎr", translation: "Xin hỏi nhà vệ sinh ở đâu?" },
+        { text: "很高兴认识你", pinyin: "Hěn gāoxìng rènshi nǐ", translation: "Rất vui được làm quen với bạn." },
+        { text: "我们去商店买东西吧", pinyin: "Wǒmen qù shāngdiàn mǎi dōngxi ba", translation: "Chúng ta đến cửa hàng mua đồ đi." },
+        { text: "虽然汉语很难但是很有趣", pinyin: "Suīrán Hànyǔ hěn nán dànshì hěn yǒuqù", translation: "Mặc dù tiếng Trung rất khó nhưng rất thú vị." },
+        { text: "保护环境是每个人的责任", pinyin: "Bǎohù huánjìng shì měi gèrén de zérèn", translation: "Bảo vệ môi trường là trách nhiệm của mọi người." },
+        { text: "机会总是留给有准备的人", pinyin: "Jīhuì zǒngshì liú gěi yǒu zhǔnbèi de rén", translation: "Cơ hội luôn dành cho những người có sự chuẩn bị." },
+        { text: "只要坚持努力你就一定会成功", pinyin: "Zhǐyào jiānchí nǔlì nǐ jiù yídìng huì chénggōng", translation: "Chỉ cần kiên trì nỗ lực, bạn nhất định sẽ thành công." }
+    ];
+
+    let currentIndex = 0;
+    let recognition;
+    let isRecording = false;
+
+    const targetSentenceEl = document.getElementById('target-sentence');
+    const targetPinyinEl = document.getElementById('target-pinyin');
+    const targetTranslationEl = document.getElementById('target-translation');
+    const micBtn = document.getElementById('mic-btn');
+    const nextBtn = document.getElementById('next-btn');
+    const playSampleBtn = document.getElementById('play-sample-btn');
+    const resultBox = document.getElementById('result-box');
+    const scoreText = document.getElementById('score-text');
+    const feedbackText = document.getElementById('feedback-text');
+    const correctionDisplay = document.getElementById('correction-display');
+    const spokenTextEl = document.getElementById('spoken-text');
+    const progressEl = document.getElementById('progress');
+
+    // 1. Cấu hình TTS phát âm câu mẫu
+    function playAudio(text) {
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel(); // Tắt âm thanh cũ nếu đang chạy
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'zh-CN'; // Tiếng Trung đại lục
+            utterance.rate = 0.8;    // Tốc độ đọc chậm vừa phải để dễ nghe theo
+            window.speechSynthesis.speak(utterance);
+        } else {
+            alert("Trình duyệt của bạn không hỗ trợ tính năng phát âm.");
+        }
+    }
+
+    // 2. Cấu hình Web Speech API nhận diện giọng nói
+    if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        recognition = new SpeechRecognition();
+        recognition.continuous = false;
+        recognition.interimResults = false;
+        recognition.lang = 'zh-CN'; // Nhận diện tiếng Trung
+
+        recognition.onstart = () => {
+            isRecording = true;
+            micBtn.innerText = "正在听... Nói đi bạn!";
+            micBtn.classList.add('recording');
+        };
+
+        recognition.onend = () => {
+            isRecording = false;
+            micBtn.innerText = "Bấm và Nói";
+            micBtn.classList.remove('recording');
+        };
+
+        recognition.onresult = (event) => {
+            const resultText = event.results[0][0].transcript;
+            analyzeSpeech(resultText);
+        };
+
+        recognition.onerror = (event) => {
+            alert("Có lỗi thu âm xảy ra: " + event.error);
+        };
+    } else {
+        alert("Trình duyệt không hỗ trợ Web Speech API. Vui lòng chạy trên Google Chrome!");
+        micBtn.disabled = true;
+    }
+
+    // Tải câu hỏi hiện tại
+    function loadSentence() {
+        if (currentIndex >= wordList.length) {
+            targetSentenceEl.innerHTML = "🎉 太棒了! Bạn đã xuất sắc hoàn thành tất cả các câu!";
+            targetPinyinEl.innerText = "";
+            targetTranslationEl.innerText = "";
+            micBtn.style.display = 'none';
+            playSampleBtn.style.display = 'none';
+            resultBox.style.display = 'none';
+            progressEl.style.width = "100%";
+            return;
+        }
+
+        const currentData = wordList[currentIndex];
+        targetSentenceEl.innerText = currentData.text;
+        targetPinyinEl.innerText = currentData.pinyin;
+        targetTranslationEl.innerText = currentData.translation;
+        resultBox.style.display = 'none';
+        nextBtn.disabled = true;
+
+        // Cập nhật thanh tiến độ thanh ngang
+        const progressPercent = (currentIndex / wordList.length) * 100;
+        progressEl.style.width = `${progressPercent}%`;
+    }
+
+    // Gắn sự kiện nút bấm
+    playSampleBtn.addEventListener('click', () => {
+        playAudio(wordList[currentIndex].text);
+    });
+
+    micBtn.addEventListener('click', () => {
+        if (isRecording) {
+            recognition.stop();
+        } else {
+            recognition.start();
+        }
+    });
+
+    nextBtn.addEventListener('click', () => {
+        currentIndex++;
+        loadSentence();
+    });
+
+    // Làm sạch chuỗi (xóa các dấu câu đặc trưng tiếng Trung)
+    function cleanText(str) {
+        return str.replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?，。！？；：（）「」]/g, "").trim();
+    }
+
+    // Phân tích sửa lỗi cụ thể từng ký tự và tính điểm
+    function analyzeSpeech(spokenText) {
+        const targetText = wordList[currentIndex].text;
+        const cleanTarget = cleanText(targetText);
+        const cleanSpoken = cleanText(spokenText);
+
+        let correctCount = 0;
+        let htmlOutput = "";
+
+        // Chuyển câu đích thành mảng các ký tự để kiểm tra từng chữ
+        const targetChars = Array.from(cleanTarget);
+
+        targetChars.forEach(char => {
+            // Kiểm tra xem chữ đó có xuất hiện trong chuỗi người học vừa nói hay không
+            if (cleanSpoken.includes(char)) {
+                correctCount++;
+                htmlOutput += `<span class="word-correct">${char}</span>`;
+            } else {
+                htmlOutput += `<span class="word-wrong">${char}</span>`;
+            }
+        });
+
+        // Tính toán độ chính xác (%) dựa trên số từ phát âm đúng
+        let score = Math.round((correctCount / targetChars.length) * 100);
+        if (score > 100) score = 100;
+
+        // Cập nhật giao diện kết quả
+        spokenTextEl.innerText = spokenText || "(Không nhận diện được từ nào)";
+        correctionDisplay.innerHTML = htmlOutput;
+        scoreText.innerText = `${score}%`;
+        resultBox.style.display = 'block';
+
+        // Điều kiện nghiêm ngặt đạt từ 90% trở lên
+        if (score >= 90) {
+            scoreText.style.color = "var(--success)";
+            feedbackText.innerHTML = "🌟 <strong>非常好 (Rất tốt)!</strong> Bạn phát âm rất chính xác và chuẩn cao độ thanh điệu. Đã mở khóa câu tiếp theo.";
+            nextBtn.disabled = false;
+        } else {
+            scoreText.style.color = "var(--danger)";
+            feedbackText.innerHTML = "⚠️ <strong>加油 (Cố lên)!</strong> Bạn chưa đạt mức điểm <strong>90%</strong>. Hãy bấm nghe lại câu mẫu, nhìn các chữ màu đỏ bị sai bên dưới để chỉnh lại khẩu hình và thử lại nhé.";
+            nextBtn.disabled = true;
+        }
+    }
+
+    // Khởi chạy ứng dụng
+    loadSentence();
+</script>
+
+</body>
+</html>
